@@ -12,12 +12,13 @@ public class munt {
     public static final int MUNT = 1;
     public static final int BUILTIN = 2;
     public static final int SFX_CHANNEL = 0;
-    
+
     private int audioMode = NO_AUDIO;
 
     private Sequencer sequencer;
     private MidiDevice muntDevice;
     private Receiver muntReceiver;
+    private Transmitter transmitter;
 
     private boolean audioEnabled = false;
 
@@ -25,53 +26,62 @@ public class munt {
     private int currentIndex = -1;
 
     public munt() {
+        try {
+            sequencer = MidiSystem.getSequencer(false);
+            sequencer.open();
+            transmitter = sequencer.getTransmitter();
+            setAudioMode(MUNT);
+        } catch (Exception e) {
+            shutdown();
+        }
+    }
 
-        // Find external MUNT interface
-        for (MidiDevice.Info info : MidiSystem.getMidiDeviceInfo()) {
-            System.out.println("MIDI device: " + info.getName());
-            String name = (info.getName() + " " + info.getDescription()).toLowerCase(Locale.ROOT);
-            if (name.contains("mt-32") || name.contains("mt32") || name.contains("mt 32") || name.contains("munt")) {
-                MidiDevice device = null;
+    public synchronized int getAudioMode() {
+        return audioMode;
+    }
 
-                try {
-                    device = MidiSystem.getMidiDevice(info);
-                    if (device.getMaxReceivers() == 0)
-                        continue;
+    public synchronized void setAudioMode(int mode) {
+        if (sequencer == null || !sequencer.isOpen())
+            return;
 
-                    device.open();
-                    muntReceiver = device.getReceiver();
-                    muntDevice = device;
-                    audioEnabled = true;
+        if (mode == audioMode && muntReceiver != null)
+            return;
+
+        boolean wasPlaying = sequencer.isRunning();
+        long position = sequencer.getTickPosition();
+
+        sequencer.stop();
+        transmitter.setReceiver(null);
+        disconnectAudio();
+
+        try {
+            switch (mode) {
+                case MUNT:
+                    connectMunt();
                     break;
-
-                } catch (Exception e) {
-                    if (device != null)
-                        device.close();
-                }
+                case BUILTIN:
+                    muntDevice = MidiSystem.getSynthesizer();
+                    muntDevice.open();
+                    muntReceiver = muntDevice.getReceiver();
+                    break;
+                case NO_AUDIO:
+                    break;
             }
-        }
 
-        // Optional built-in Java synthesizer
-        if (muntReceiver == null && USE_JAVA_FALLBACK) {
-            try {
-                muntDevice = MidiSystem.getSynthesizer();
-                muntDevice.open();
-                muntReceiver = muntDevice.getReceiver();
+            if (muntReceiver != null) {
                 audioEnabled = true;
-            } catch (Exception e) {
-                if (muntDevice != null)
-                    muntDevice.close();
-                
-                muntDevice = null;
-                muntReceiver = null;
+                audioMode = mode;
             }
+
+        } catch (Exception e) {
+            disconnectAudio();
         }
-        // No MIDI device available
+
+        // No audio device available
         if (muntReceiver == null) {
             muntReceiver = new Receiver() {
                 @Override
                 public void send(MidiMessage message, long timestamp) {
-                    // Discard MIDI instructions
                 }
 
                 @Override
@@ -80,130 +90,198 @@ public class munt {
             };
         }
 
-        // Initialize independent MIDI sequencer
-        try {
-            sequencer = MidiSystem.getSequencer(false);
-            sequencer.open();
-            sequencer.getTransmitter().setReceiver(muntReceiver);
-        } catch (Exception e) {
-            shutdown();
+        transmitter.setReceiver(muntReceiver);
+
+        if (sequencer.getSequence() != null) {
+            sequencer.setTickPosition(position);
+
+            if (wasPlaying)
+                sequencer.start();
         }
     }
 
-    public void addFile(File f) {
+    private void connectMunt() {
+        for (MidiDevice.Info info : MidiSystem.getMidiDeviceInfo()) {
+            String name = (info.getName() + " " + info.getDescription()).toLowerCase(Locale.ROOT);
+
+            if (name.contains("mt-32") || name.contains("mt32") || name.contains("mt 32") || name.contains("munt")) {
+                MidiDevice device = null;
+
+                try {
+                    device = MidiSystem.getMidiDevice(info);
+
+                    if (device.getMaxReceivers() == 0)
+                        continue;
+
+                    device.open();
+                    muntReceiver = device.getReceiver();
+                    muntDevice = device;
+                    return;
+
+                } catch (Exception e) {
+                    if (device != null)
+                        device.close();
+                }
+            }
+        }
+    }
+
+    private void disconnectAudio() {
+        audioEnabled = false;
+        audioMode = NO_AUDIO;
+
+        if (muntReceiver != null) {
+            // Stop all active notes, including sound effects
+            for (int ch = 0; ch < 16; ch++) {
+                try {
+                    muntReceiver.send(new ShortMessage(ShortMessage.CONTROL_CHANGE, ch, 120, 0), -1);
+                } catch (Exception e) {
+                }
+            }
+
+            muntReceiver.close();
+            muntReceiver = null;
+        }
+
+        if (muntDevice != null) {
+            muntDevice.close();
+            muntDevice = null;
+        }
+    }
+
+    public synchronized void addFile(File f) {
         playlist.add(f);
     }
 
-    public void playMidi(int index) {
+    public synchronized void playMidi(int index) {
         if (index < 0 || index >= playlist.size())
             return;
 
-        currentIndex = index;
-        if (!audioEnabled || sequencer == null)
+        if (sequencer == null)
             return;
 
         if (!playlist.get(index).exists())
             return;
 
         try {
-            // Fade out
-            for (int vol = 127; ; vol = Math.max(0, vol - 16)) {
-                setVolume(vol);
-                if (vol == 0)
-                    break;
+            Sequence sequence = MidiSystem.getSequence(playlist.get(index));
 
-                Thread.sleep(50);
+            // Fade out
+            if (audioEnabled && sequencer.isRunning()) {
+                for (int vol = 127; ; vol = Math.max(0, vol - 16)) {
+                    setVolume(vol);
+
+                    if (vol == 0)
+                        break;
+
+                    Thread.sleep(50);
+                }
             }
 
             sequencer.stop();
-            sequencer.setSequence(MidiSystem.getSequence(playlist.get(currentIndex)));
+            sequencer.setSequence(sequence);
+            currentIndex = index;
+
+            if (audioEnabled)
+                setVolume(0);
 
             sequencer.start();
 
             // Fade in
-            for (int vol = 0; ; vol = Math.min(127, vol + 16)) {
-                setVolume(vol);
-                if (vol == 127)
-                    break;
+            if (audioEnabled) {
+                for (int vol = 0; ; vol = Math.min(127, vol + 16)) {
+                    setVolume(vol);
 
-                Thread.sleep(50);
+                    if (vol == 127)
+                        break;
+
+                    Thread.sleep(50);
+                }
             }
 
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } catch (Exception e) {
-            e.printStackTrace();
         }
     }
 
     private void setVolume(int volume)
         throws InvalidMidiDataException {
+            if (!audioEnabled || muntReceiver == null)
+                return;
+
             for (int ch = 1; ch < 16; ch++) {
-                muntReceiver.send(new ShortMessage(ShortMessage.CONTROL_CHANGE, ch, 7, volume), -1 );
-        }
+                muntReceiver.send(new ShortMessage(ShortMessage.CONTROL_CHANGE, ch, 7, volume), -1);
+            }
     }
 
-    public void play() {
-        if (!audioEnabled || sequencer == null)
+    public synchronized void play() {
+        if (sequencer == null)
             return;
 
-        if (currentIndex >= 0 && !sequencer.isRunning())
+        if (currentIndex >= 0 && sequencer.getSequence() != null && !sequencer.isRunning())
             sequencer.start();
     }
 
-    public void pause() {
+    public synchronized void pause() {
         if (sequencer != null && sequencer.isRunning())
             sequencer.stop();
     }
 
-    public void next() {
+    public synchronized void next() {
         if (playlist.isEmpty())
             return;
 
         playMidi((currentIndex + 1) % playlist.size());
     }
 
-    public void previous() {
+    public synchronized void previous() {
         if (playlist.isEmpty())
             return;
 
         playMidi(
+            currentIndex < 0 ? playlist.size() - 1 :
             (currentIndex - 1 + playlist.size()) % playlist.size()
         );
     }
 
-    public void playSoundEffect( int channel, int note, int velocity, int durationMs) 
-        if (!audioEnabled)
+    public synchronized void playSoundEffect(int channel, int note, int velocity, int durationMs) {
+        if (!audioEnabled || muntReceiver == null)
             return;
+
+        Receiver receiver = muntReceiver;
 
         new Thread(() -> {
             try {
-                muntReceiver.send(new ShortMessage( ShortMessage.NOTE_ON, channel, note, velocity), -1
-                );
+                receiver.send(new ShortMessage(ShortMessage.NOTE_ON, channel, note, velocity), -1);
                 Thread.sleep(durationMs);
-                muntReceiver.send( new ShortMessage( ShortMessage.NOTE_OFF, channel, note, 0), -1 );
+                receiver.send(new ShortMessage(ShortMessage.NOTE_OFF, channel, note, 0), -1);
 
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             } catch (Exception e) {
-                e.printStackTrace();
             }
         }).start();
     }
 
-    public boolean isAudioEnabled() {
+    public synchronized boolean isAudioEnabled() {
         return audioEnabled;
     }
 
-    public void shutdown() {
+    public synchronized void shutdown() {
+        if (sequencer != null)
+            sequencer.stop();
 
-        audioEnabled = false;
+        if (transmitter != null) {
+            transmitter.close();
+            transmitter = null;
+        }
+
+        disconnectAudio();
 
         if (sequencer != null) {
             sequencer.close();
             sequencer = null;
         }
-
-        if (muntReceiver != null)
-            muntReceiver.close();
-
-        if (muntDevice != null)
-            muntDevice.close();
     }
 }
