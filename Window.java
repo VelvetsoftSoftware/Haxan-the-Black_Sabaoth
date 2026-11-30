@@ -17,6 +17,8 @@ public class Window extends JPanel {
 	
 	private volatile long lastPaintTime = 0;
 	private volatile long maxPaintTime = 0;
+	
+	private JComboBox<String> audioBox;
 
 	public double getLastPaintTime() {
 		return lastPaintTime / 1_000_000.0;
@@ -143,9 +145,27 @@ public class Window extends JPanel {
             requestFocusInWindow();
         });
 
-        menu = new JPanel();
-        menu.add(new JLabel("Resolution:"));
-        menu.add(resolutionBox);
+        audioBox = new JComboBox<>( new String[] {"No Audio", "MUNT", "Built-in MIDI"});
+		
+		audioBox.setFocusable(false);
+		audioBox.setSelectedIndex(main.music.getAudioMode());
+		
+		audioBox.addActionListener(e -> {
+		    main.music.setAudioMode(audioBox.getSelectedIndex());
+		
+		    // Reflect the actual connected audio device
+		    audioBox.setSelectedIndex(main.music.getAudioMode());
+		
+		    requestFocusInWindow();
+		});
+		
+		menu = new JPanel();
+		
+		menu.add(new JLabel("Resolution:"));
+		menu.add(resolutionBox);
+		
+		menu.add(new JLabel("Audio:"));
+		menu.add(audioBox);
 
         JPanel container = new JPanel(new BorderLayout());
         container.add(menu, BorderLayout.NORTH);
