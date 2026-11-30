@@ -145,20 +145,23 @@ public class Window extends JPanel {
             requestFocusInWindow();
         });
 
-        audioBox = new JComboBox<>( new String[] {"No Audio", "MUNT", "Built-in MIDI"});
-		
-		audioBox.setFocusable(false);
-		audioBox.setSelectedIndex(main.music.getAudioMode());
-		
-		audioBox.addActionListener(e -> {
-		    main.music.setAudioMode(audioBox.getSelectedIndex());
-		
-		    // Reflect the actual connected audio device
-		    audioBox.setSelectedIndex(main.music.getAudioMode());
-		
-		    requestFocusInWindow();
-		});
-		
+	audioBox = new JComboBox<>(new String[] {"No Audio", "MUNT", "Built-in MIDI"});
+	
+	audioBox.setFocusable(false);
+	audioBox.setSelectedIndex(main.music.getAudioMode());
+	
+	audioBox.addActionListener(e -> {
+	    int selected = audioBox.getSelectedIndex();
+	
+	    if (selected != main.music.getAudioMode())
+	        main.music.setAudioMode(selected);
+	
+	    if (audioBox.getSelectedIndex() != main.music.getAudioMode())
+	        audioBox.setSelectedIndex(main.music.getAudioMode());
+	
+	    requestFocusInWindow();
+	});
+			
 		menu = new JPanel();
 		
 		menu.add(new JLabel("Resolution:"));
