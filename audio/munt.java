@@ -8,9 +8,12 @@ import java.util.Locale;
 
 public class munt {
 
-    // false = MUNT or silence
-    // true  = MUNT, Java synth, or silence
-    private static final boolean USE_JAVA_FALLBACK = false;
+    public static final int NO_AUDIO = 0;
+    public static final int MUNT = 1;
+    public static final int BUILTIN = 2;
+    public static final int SFX_CHANNEL = 0;
+    
+    private int audioMode = NO_AUDIO;
 
     private Sequencer sequencer;
     private MidiDevice muntDevice;
@@ -20,8 +23,6 @@ public class munt {
 
     private final List<File> playlist = new ArrayList<>();
     private int currentIndex = -1;
-
-    public static final int SFX_CHANNEL = 0;
 
     public munt() {
 
@@ -41,14 +42,11 @@ public class munt {
                     muntReceiver = device.getReceiver();
                     muntDevice = device;
                     audioEnabled = true;
-                    System.out.println("Connected to: " + info.getName());
                     break;
 
                 } catch (Exception e) {
                     if (device != null)
                         device.close();
-
-                    System.out.println("Could not open: " + info.getName());
                 }
             }
         }
@@ -60,7 +58,6 @@ public class munt {
                 muntDevice.open();
                 muntReceiver = muntDevice.getReceiver();
                 audioEnabled = true;
-                System.out.println("Using Java MIDI synthesizer.");
             } catch (Exception e) {
                 if (muntDevice != null)
                     muntDevice.close();
@@ -69,11 +66,9 @@ public class munt {
                 muntReceiver = null;
             }
         }
-
         // No MIDI device available
         if (muntReceiver == null) {
             muntReceiver = new Receiver() {
-
                 @Override
                 public void send(MidiMessage message, long timestamp) {
                     // Discard MIDI instructions
@@ -83,37 +78,27 @@ public class munt {
                 public void close() {
                 }
             };
-
-            System.out.println("MUNT unavailable. Running silently.");
         }
 
         // Initialize independent MIDI sequencer
         try {
             sequencer = MidiSystem.getSequencer(false);
-
             sequencer.open();
             sequencer.getTransmitter().setReceiver(muntReceiver);
-
         } catch (Exception e) {
-            System.out.println("Sequencer unavailable.");
             shutdown();
         }
     }
 
     public void addFile(File f) {
         playlist.add(f);
-
-        if (!f.exists())
-            System.out.println("Missing MIDI file: " + f);
     }
 
     public void playMidi(int index) {
-
         if (index < 0 || index >= playlist.size())
             return;
 
         currentIndex = index;
-
         if (!audioEnabled || sequencer == null)
             return;
 
