@@ -73,10 +73,10 @@ public class main {
 			case 2:
 				cutScene1.drawcutscene1(window);
 				break;
-//			case 3:
-//				loadoutdisplay.inventorydraw(window);
-//				break;
 			case 3:
+				loadoutdisplay.inventorydraw(window);
+				break;
+			case 4:
 				level1.drawmainmenu(window);
 				break;
 		}

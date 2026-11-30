@@ -37,7 +37,6 @@ public class utility {
 
 	public static void bulletcall(Window window, byte num) {
 		boolean Down = Input.down(KeyEvent.VK_SPACE);
-
 		if (Down) {
 			if (loadoutselect.equipedSacrafice == 2) {
 				loadoutselect.fire();
@@ -46,17 +45,21 @@ public class utility {
 				loadoutselect.fire();
 			}
 		}
-
 		if (loadoutselect.equipedSacrafice == 2) {
 			bulletdata.updatemachinegun();
 		}
 		else {
 			bulletdata.updateshotgun();
 		}
-
 		bulletdata.drawbullets(window, num);
-
 		WasDown = Down;
+	}
+	
+	public static boolean enter() {
+		if(Input.pressed(KeyEvent.VK_ENTER))
+			return true;
+		
+		return false;
 	}
 
 	public static int buttonupdown(int buttonpossition, int maxbuttons) {		
@@ -95,6 +98,34 @@ public class utility {
 		return buttonpossition;
 	}
 	
+	public static int singlebuttonupdown(int buttonpossition, int maxbuttons) {
+		if(Input.pressed(KeyEvent.VK_UP) || Input.pressed(KeyEvent.VK_W))
+			buttonpossition--;
+		else if(Input.pressed(KeyEvent.VK_DOWN) || Input.pressed(KeyEvent.VK_S))
+			buttonpossition++;
+
+		if(buttonpossition > maxbuttons)
+			buttonpossition = 0;
+		if(buttonpossition < 0)
+			buttonpossition = maxbuttons;
+
+		return buttonpossition;
+	}
+	
+	public static int singlebuttonleftright(int buttonpossition, int maxbuttons) {
+		if(Input.pressed(KeyEvent.VK_LEFT) || Input.pressed(KeyEvent.VK_A))
+			buttonpossition--;
+		else if(Input.pressed(KeyEvent.VK_RIGHT) || Input.pressed(KeyEvent.VK_D))
+			buttonpossition++;
+
+		if(buttonpossition > maxbuttons)
+			buttonpossition = 0;
+		if(buttonpossition < 0)
+			buttonpossition = maxbuttons;
+
+		return buttonpossition;
+	}
+	
 	public static boolean skip() {
 		if (Input.down(KeyEvent.VK_SPACE))
 			return true;	
@@ -115,7 +146,6 @@ public class utility {
 	
 	public static void drawText(byte[] text, Window window, int startX, int startY, int endX, int endY) {
 		int x = startX, y = startY, tracker = 0;
-
 		while (tracker < text.length && y + 18 <= endY) {
 			int wordLength = 0;
 			while (tracker + wordLength < text.length && text[tracker + wordLength] != 72) {
