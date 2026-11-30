@@ -8,13 +8,8 @@ public class main {
 
     public static void main(String[] args) {
 		
-        try {
-            music = new munt();
-        } catch (Exception e) {
-            e.printStackTrace();
-            return;
-        }
-
+        music = new munt();
+		
         music.addFile(new File("audio/laura-s-theme.mid"));//0
         music.addFile(new File("audio/laura-s-theme-reprise-.mid"));
         music.addFile(new File("audio/overdose-delusion.mid"));//2
