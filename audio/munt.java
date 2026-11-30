@@ -21,36 +21,26 @@ public class munt {
     private final List<File> playlist = new ArrayList<>();
     private int currentIndex = -1;
 
+    public static final int SFX_CHANNEL = 0;
+
     public munt() {
 
         // Find external MUNT interface
         for (MidiDevice.Info info : MidiSystem.getMidiDeviceInfo()) {
-
             System.out.println("MIDI device: " + info.getName());
-
-            String name = (info.getName() + " " +
-                           info.getDescription()).toLowerCase(Locale.ROOT);
-
-            if (name.contains("mt-32") ||
-                name.contains("mt32") ||
-                name.contains("mt 32") ||
-                name.contains("munt")) {
-
+            String name = (info.getName() + " " + info.getDescription()).toLowerCase(Locale.ROOT);
+            if (name.contains("mt-32") || name.contains("mt32") || name.contains("mt 32") || name.contains("munt")) {
                 MidiDevice device = null;
 
                 try {
                     device = MidiSystem.getMidiDevice(info);
-
                     if (device.getMaxReceivers() == 0)
                         continue;
 
                     device.open();
-
                     muntReceiver = device.getReceiver();
                     muntDevice = device;
-
                     audioEnabled = true;
-
                     System.out.println("Connected to: " + info.getName());
                     break;
 
@@ -69,15 +59,12 @@ public class munt {
                 muntDevice = MidiSystem.getSynthesizer();
                 muntDevice.open();
                 muntReceiver = muntDevice.getReceiver();
-
                 audioEnabled = true;
-
                 System.out.println("Using Java MIDI synthesizer.");
-
             } catch (Exception e) {
                 if (muntDevice != null)
                     muntDevice.close();
-
+                
                 muntDevice = null;
                 muntReceiver = null;
             }
@@ -136,9 +123,7 @@ public class munt {
         try {
             // Fade out
             for (int vol = 127; ; vol = Math.max(0, vol - 16)) {
-
                 setVolume(vol);
-
                 if (vol == 0)
                     break;
 
@@ -146,17 +131,13 @@ public class munt {
             }
 
             sequencer.stop();
-            sequencer.setSequence(
-                MidiSystem.getSequence(playlist.get(currentIndex))
-            );
+            sequencer.setSequence(MidiSystem.getSequence(playlist.get(currentIndex)));
 
             sequencer.start();
 
             // Fade in
             for (int vol = 0; ; vol = Math.min(127, vol + 16)) {
-
                 setVolume(vol);
-
                 if (vol == 127)
                     break;
 
@@ -169,18 +150,9 @@ public class munt {
     }
 
     private void setVolume(int volume)
-            throws InvalidMidiDataException {
-
-        for (int ch = 0; ch < 16; ch++) {
-            muntReceiver.send(
-                new ShortMessage(
-                    ShortMessage.CONTROL_CHANGE,
-                    ch,
-                    7,
-                    volume
-                ),
-                -1
-            );
+        throws InvalidMidiDataException {
+            for (int ch = 1; ch < 16; ch++) {
+                muntReceiver.send(new ShortMessage(ShortMessage.CONTROL_CHANGE, ch, 7, volume), -1 );
         }
     }
 
@@ -213,38 +185,16 @@ public class munt {
         );
     }
 
-    public void playSoundEffect(
-            int channel,
-            int note,
-            int velocity,
-            int durationMs) {
-
+    public void playSoundEffect( int channel, int note, int velocity, int durationMs) 
         if (!audioEnabled)
             return;
 
         new Thread(() -> {
             try {
-                muntReceiver.send(
-                    new ShortMessage(
-                        ShortMessage.NOTE_ON,
-                        channel,
-                        note,
-                        velocity
-                    ),
-                    -1
+                muntReceiver.send(new ShortMessage( ShortMessage.NOTE_ON, channel, note, velocity), -1
                 );
-
                 Thread.sleep(durationMs);
-
-                muntReceiver.send(
-                    new ShortMessage(
-                        ShortMessage.NOTE_OFF,
-                        channel,
-                        note,
-                        0
-                    ),
-                    -1
-                );
+                muntReceiver.send( new ShortMessage( ShortMessage.NOTE_OFF, channel, note, 0), -1 );
 
             } catch (Exception e) {
                 e.printStackTrace();
