@@ -1,4 +1,5 @@
 public class level1 {
+	//get spawn logic outta here and get ending screen outta here
 	private static final int TILE_SIZE = 16;
 	private static final int SCREEN_WIDTH = 320;
 	private static final int SCREEN_HEIGHT = 240;
@@ -87,8 +88,11 @@ public class level1 {
 		playermove.yplayer = position[1];
 		playermove.checkbounds();
 		spawnenemies();
+		spawnenemies();
 		enemyspawner.straightline();
+		enemyspawner.updatecollision(window);
 		utility.bulletcall(window, (byte)3);
+		bulletdata.drawbullets(window, (byte)3);
 
 		if(enemyspawner.playerhit(
 			playermove.xplayer,
@@ -229,10 +233,6 @@ public class level1 {
 	// MAIN LEVEL LOOP
 
 	public static void drawmainmenu(Window window) {
-		if(dead) {
-			YOUDEAD(window);
-			return;
-		}
 
 		if(!palettesInitialized)
 			initializePalettes();
@@ -246,6 +246,7 @@ public class level1 {
 			cutscene();
 
 		if(dead) {
+			main.music.sendText("You Dead");
 			YOUDEAD(window);
 			return;
 		}

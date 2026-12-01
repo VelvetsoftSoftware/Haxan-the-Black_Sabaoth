@@ -1,48 +1,18 @@
-import java.awt.event.KeyEvent;
-
 public class bulletdata {
-	private static int[] bulletpos = new int[500];
-	
+	private static final int MAX_BULLETS = 500;
+	private static final int WIDTH = 320, HEIGHT = 240;
+	private static final int EMPTY = Integer.MIN_VALUE;
+
+	private static final int[] bulletpos = new int[MAX_BULLETS];
+	private static final byte[] bulletxmove = new byte[MAX_BULLETS];
+	private static final byte[] bulletymove = new byte[MAX_BULLETS];
+
 	private static short positioninarray = 0;
-	private static final int MAX_BULLETS = 100;
-	private static short[] bullets = new short[MAX_BULLETS];
-	private static int bulletcount = 0;
-	private static int nextbullet = 0;
 	private static int machinegunCooldown = 0;
+	private static short xpos = 0;
 
-	private static short xpos, ypos;
 	public static boolean firstrun = true;
-	
-	private static int pack(int x, int y) {
-		return (x << 16) | (y & 0xFFFF); 
-	}
-	
-	private static short[] unpack(int bullet) {
-		short y = (short)(bulletpos[bullet] & 0xFFFF);
-		short x = (short)(bulletpos[bullet] >> 16);
-		return new short[]{x, y};
-	}
 
-	private static void playershooter(int offsetx, int offsety) {
-		bulletpos[positioninarray] = pack(playermove.xplayer + 16 + offsetx, playermove.yplayer + 32 + offsety);
-		positioninarray++;
-		if(positioninarray >= bulletpos.length)
-			positioninarray = 0;
-	}
-	
-	private static void movebullet(int bulletpostion, int xmove, int ymove) {
-		int index = bulletpostion % bulletpos.length;
-		int packed = bulletpos[index];
-		//dont move bullets that were removed after hitting enemy pls thank you baby
-		if(packed == 0)
-			return;
-		///evil demon shit, instead of unpacking using my unpacker which creates a temp array this does the bare minumum, prob will delete unpack later
-		int x = (packed >> 16) + xmove;
-		int y = (short) packed + ymove;
-		
-		bulletpos[index] = pack(x, y);
-	}
-	
 	private static final byte[] BULLETSPRITE = {
 		0b0110,
 		0b1111,
@@ -50,103 +20,195 @@ public class bulletdata {
 		0b0110
 	};
 
-	public static void drawbullets(Window window, byte buffernum) {
-		int[] buffer = window.getBuffer(buffernum);
-		for (int i = 0; i < bulletpos.length; i++) {
-			int packed = bulletpos[i];
-			if (packed == 0)
+	static {
+		clear();
+	}
+
+	private static int pack(int x, int y) {
+		return (x << 16) | (y & 0xFFFF);
+	}
+
+	private static void playershooter(int offsetx, int offsety, int xmove, int ymove) {
+		int x = playermove.xplayer + 16 + offsetx;
+		int y = playermove.yplayer + 32 + offsety;
+
+		if(x <= -4 || x >= WIDTH || y <= -4 || y >= HEIGHT)
+			return;
+
+		bulletpos[positioninarray] = pack(x, y);
+		bulletxmove[positioninarray] = (byte)xmove;
+		bulletymove[positioninarray] = (byte)ymove;
+
+		positioninarray++;
+		if(positioninarray >= MAX_BULLETS)
+			positioninarray = 0;
+	}
+
+	//bullet movement
+	private static void movebullet(int index) {
+		int packed = bulletpos[index];
+
+		if(packed == EMPTY)
+			return;
+
+		int x = (packed >> 16) + bulletxmove[index];
+		int y = (short)packed + bulletymove[index];
+
+		if(x <= -4 || x >= WIDTH || y <= -4 || y >= HEIGHT) {
+			bulletpos[index] = EMPTY;
+			return;
+		}
+
+		bulletpos[index] = pack(x, y);
+	}
+
+	public static void updatebullets() {
+		for(int i = 0; i < MAX_BULLETS; i++) {
+			if(bulletpos[i] == EMPTY)
 				continue;
-			int x = packed >> 16;
-			int y = (short) packed;
-			//if the bullet hits an enemy remove the bullet too
-			if(enemyspawner.hit(x, y)) {
-				bulletpos[i] = 0;
+
+			movebullet(i);
+		}
+	}
+
+	//pixel perfect hit detection
+	private static boolean checkhit(byte[] collision, int x, int y) {
+		for(int py = 0; py < 4; py++) {
+			int dy = y + py;
+
+			if(dy < 0 || dy >= HEIGHT)
 				continue;
-			}
-			// Skip bullets outside the screen
-			if (x <= -4 || x >= 320 || y <= -4 || y >= 240)
-				continue;
-			for (int py = 0; py < 4; py++) {
-				int dy = y + py;
-				if (dy < 0 || dy >= 240)
+
+			int row = BULLETSPRITE[py];
+			int offset = dy * WIDTH;
+
+			for(int px = 0; px < 4; px++) {
+				if((row & (1 << (3 - px))) == 0)
 					continue;
-				int row = BULLETSPRITE[py];
-				for (int px = 0; px < 4; px++) {
-					int dx = x + px;
-					if (dx < 0 || dx >= 320)
-						continue;
-					if ((row & (1 << (3 - px))) != 0) {
-						buffer[dy * 320 + dx] = 0xFFFF0000;
-					}
-				}
+
+				int dx = x + px;
+
+				if(dx < 0 || dx >= WIDTH)
+					continue;
+
+				int enemyID = (collision[offset + dx] & 0xFF) - 1;
+
+				if(enemyID >= 0 && enemyspawner.kill(enemyID))
+					return true;
+			}
+		}
+
+		return false;
+	}
+
+	public static void checkhits(Window window) {
+		byte[] collision = window.getCollisionBuffer();
+
+		for(int i = 0; i < MAX_BULLETS; i++) {
+			int packed = bulletpos[i];
+
+			if(packed == EMPTY)
+				continue;
+
+			int x = packed >> 16;
+			int y = (short)packed;
+
+			if(checkhit(collision, x, y))
+				bulletpos[i] = EMPTY;
+		}
+	}
+
+	//draw bullets
+public static void drawbullets(Window window, byte buffernum) {
+	int[] buffer = window.getBuffer(buffernum);
+	byte[] collision = window.getCollisionBuffer();
+
+	for(int i = 0; i < MAX_BULLETS; i++) {
+		int packed = bulletpos[i];
+		if(packed == EMPTY)
+			continue;
+		int x = packed >> 16;
+		int y = (short)packed;
+		if(checkhit(collision, x, y)) {
+			bulletpos[i] = EMPTY;
+			continue;
+		}
+		for(int py = 0; py < 4; py++) {
+			int dy = y + py;
+			if(dy < 0 || dy >= HEIGHT)
+				continue;
+			int row = BULLETSPRITE[py];
+			int offset = dy * WIDTH;
+			for(int px = 0; px < 4; px++) {
+				if((row & (1 << (3 - px))) == 0)
+					continue;
+				int dx = x + px;
+				if(dx < 0 || dx >= WIDTH)
+					continue;
+				buffer[offset + dx] = 0xFFFF0000;
 			}
 		}
 	}
-	
+}
+
+	//weapon patterns
 	public static void shotgun() {
-		bullets[nextbullet] = positioninarray;
-
-		nextbullet++;
-		if (nextbullet >= MAX_BULLETS)
-			nextbullet = 0;
-
-		if (bulletcount < MAX_BULLETS)
-			bulletcount++;
-
-		playershooter(0, 2);
-		playershooter(0, 1);
-		playershooter(0, 0);
-		playershooter(0, -1);
-		playershooter(0, -2);
+		playershooter(0, 2, 3, 2);
+		playershooter(0, 1, 3, 1);
+		playershooter(0, 0, 3, 0);
+		playershooter(0, -1, 3, -1);
+		playershooter(0, -2, 3, -2);
 	}
-	
+
 	public static void updateshotgun() {
-		for (int i = 0; i < bulletcount; i++) {
-			int start = bullets[i];
-
-			movebullet(start,3, 2);
-			movebullet(start + 1, 3, 1);
-			movebullet(start + 2, 3, 0);
-			movebullet(start + 3, 3, -1);
-			movebullet(start + 4, 3, -2);
-		}
+		updatebullets();
 	}
-	
+
 	public static void laserbeam() {
-		if(xpos + playermove.xplayer <= 320)
-			playershooter(xpos, 0);
-		
-		xpos++;
-		if(xpos + playermove.xplayer > 320)
+		if(xpos + playermove.xplayer + 16 >= WIDTH)
 			xpos = 0;
+
+		playershooter(xpos, 0, 0, 0);
+		xpos++;
 	}
 
 	public static void machinegun() {
-		if (machinegunCooldown > 0) {
+		if(machinegunCooldown > 0) {
 			machinegunCooldown--;
 			return;
 		}
-		bullets[nextbullet] = positioninarray;
-		nextbullet++;
-		if (nextbullet >= MAX_BULLETS)
-			nextbullet = 0;
 
-		if (bulletcount < MAX_BULLETS)
-			bulletcount++;
-
-		playershooter(0, 0);
+		playershooter(0, 0, 3, 0);
 		machinegunCooldown = 5;
 	}
-	
-	public static void updatemachinegun() {
-		for (int i = 0; i < bulletcount; i++) {
-			int start = bullets[i];
 
-			movebullet(start,3, 0);
-		}
+	public static void updatemachinegun() {
+		updatebullets();
 	}
-	
+
 	public static void singun() {
-		
+
+	}
+
+	//bullet management
+	public static int getbulletcount() {
+		int count = 0;
+
+		for(int i = 0; i < MAX_BULLETS; i++) {
+			if(bulletpos[i] != EMPTY)
+				count++;
+		}
+
+		return count;
+	}
+
+	public static void clear() {
+		java.util.Arrays.fill(bulletpos, EMPTY);
+		java.util.Arrays.fill(bulletxmove, (byte)0);
+		java.util.Arrays.fill(bulletymove, (byte)0);
+
+		positioninarray = 0;
+		machinegunCooldown = 0;
+		xpos = 0;
 	}
 }

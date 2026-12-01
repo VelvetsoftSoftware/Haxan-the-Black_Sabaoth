@@ -526,6 +526,12 @@ public class Window extends JPanel {
 			default: throw new IllegalArgumentException("Invalid buffer");
 		}
 	}
+	
+	private final byte[] collisionbuffer = new byte[PIXELS];
+
+	public byte[] getCollisionBuffer() {
+		return collisionbuffer;
+	}
 
     // -----------------------------------------
     // COMPOSE
@@ -561,6 +567,7 @@ public class Window extends JPanel {
         Arrays.fill(playground, 0);
         Arrays.fill(foreground1, 0);
         Arrays.fill(foreground2, 0);
+		Arrays.fill(collisionbuffer, (byte)0);
     }
 
     // -----------------------------------------
