@@ -25,6 +25,11 @@ public class main {
 		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
 			music.shutdown();
 		}));
+		
+		munt.initBrownNoise(mathlib::byteRNG);
+		
+		music.setMusicVolume(50);
+		music.setSFXVolume(75);
 
         Window window = new Window();
 		
@@ -42,80 +47,80 @@ public class main {
 			e.printStackTrace();
 		}
 
-	int previousState = gameState;
+		int previousState = gameState;
+		
+		while (true) {
+			long frameStart = System.nanoTime();
+			// INPUT
+			Input.update();
+			long afterInput = System.nanoTime();
+			// CLEAR BUFFERS
+			window.clearBuffers();
+			long afterClear = System.nanoTime();
+			// FULLSCREEN INPUT
+			playermove.fullscreen(window);
+			long afterFullscreen = System.nanoTime();
+			// SCENE EXECUTION
+			int stateAtStart = gameState;
 
-	while (true) {
-		long frameStart = System.nanoTime();
-		// INPUT
-		Input.update();
-		long afterInput = System.nanoTime();
-		// CLEAR BUFFERS
-		window.clearBuffers();
-		long afterClear = System.nanoTime();
-		// FULLSCREEN INPUT
-		playermove.fullscreen(window);
-		long afterFullscreen = System.nanoTime();
-		// SCENE EXECUTION
-		int stateAtStart = gameState;
+		   switch (gameState) {
+				case 0:
+					intro.loadintro(window);
+					break;
+				case 1:
+					mainmenu.drawmainmenu(window);
+					break;
+				case 2:
+					cutScene1.drawcutscene1(window);
+					break;
+				case 3:
+					loadoutdisplay.inventorydraw(window);
+					break;
+				case 4:
+					level1.drawmainmenu(window);
+					break;
+			}
 
-	   switch (gameState) {
-			case 0:
-				intro.loadintro(window);
-				break;
-			case 1:
-				mainmenu.drawmainmenu(window);
-				break;
-			case 2:
-				cutScene1.drawcutscene1(window);
-				break;
-			case 3:
-				loadoutdisplay.inventorydraw(window);
-				break;
-			case 4:
-				level1.drawmainmenu(window);
-				break;
+			long afterScene = System.nanoTime();
+
+			// FRAME WORK COMPLETE
+			long workNs = afterScene - frameStart;
+			double workMs = workNs / 1_000_000.0;
+
+			// Only print diagnostics on slow frames
+			if (workMs > 25.0) {
+				System.out.println("========== SLOW FRAME ==========");
+
+				System.out.printf("Input: %.3f ms%n", (afterInput - frameStart) / 1_000_000.0);
+				System.out.printf("Clear: %.3f ms%n", (afterClear - afterInput) / 1_000_000.0);
+				System.out.printf("Fullscreen: %.3f ms%n",(afterFullscreen - afterClear) / 1_000_000.0);
+				System.out.printf("Scene %d: %.3f ms%n",stateAtStart,(afterScene - afterFullscreen) / 1_000_000.0);
+				System.out.printf("Total Work: %.3f ms%n",workMs);
+				System.out.printf("Swing Paint: %.3f ms | Max: %.3f ms%n",window.getLastPaintTime(),window.getMaxPaintTime());
+				System.out.println("================================");
+			}
+
+			if (gameState != previousState) {
+				System.out.printf(
+					"SCENE CHANGE: %d -> %d%n",
+					previousState,
+					gameState
+				);
+				previousState = gameState;
+			}
+
+			utility.garbagetester();
+			utility.fpscounter();
+
+			long frameWorkEnd = System.nanoTime();
+			double work2Ms = (frameWorkEnd - frameStart) / 1_000_000.0;
+
+			if (workMs > 16.67) {
+				System.out.printf("FRAME BUDGET EXCEEDED: %.3f ms%n", work2Ms);
+			}
+
+			// Keep disabled while benchmarking uncapped performance
+			utility.sleep60fps();
 		}
-
-		long afterScene = System.nanoTime();
-
-		// FRAME WORK COMPLETE
-		long workNs = afterScene - frameStart;
-		double workMs = workNs / 1_000_000.0;
-
-		// Only print diagnostics on slow frames
-		if (workMs > 25.0) {
-			System.out.println("========== SLOW FRAME ==========");
-
-			System.out.printf("Input: %.3f ms%n", (afterInput - frameStart) / 1_000_000.0);
-			System.out.printf("Clear: %.3f ms%n", (afterClear - afterInput) / 1_000_000.0);
-			System.out.printf("Fullscreen: %.3f ms%n",(afterFullscreen - afterClear) / 1_000_000.0);
-			System.out.printf("Scene %d: %.3f ms%n",stateAtStart,(afterScene - afterFullscreen) / 1_000_000.0);
-			System.out.printf("Total Work: %.3f ms%n",workMs);
-			System.out.printf("Swing Paint: %.3f ms | Max: %.3f ms%n",window.getLastPaintTime(),window.getMaxPaintTime());
-			System.out.println("================================");
-		}
-
-		if (gameState != previousState) {
-			System.out.printf(
-				"SCENE CHANGE: %d -> %d%n",
-				previousState,
-				gameState
-			);
-			previousState = gameState;
-		}
-
-		utility.garbagetester();
-		utility.fpscounter();
-
-		long frameWorkEnd = System.nanoTime();
-		double work2Ms = (frameWorkEnd - frameStart) / 1_000_000.0;
-
-		if (workMs > 16.67) {
-			System.out.printf("FRAME BUDGET EXCEEDED: %.3f ms%n", work2Ms);
-		}
-
-		// Keep disabled while benchmarking uncapped performance
-		utility.sleep60fps();
-	}
 	}
 }   
