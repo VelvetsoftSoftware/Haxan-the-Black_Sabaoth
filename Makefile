@@ -1,6 +1,6 @@
 SHELL := cmd.exe
 
-SOURCES := $(wildcard *.java audio/*.java levels/*.java textures/*.java cutscene/*.java loadout_select/*.java)
+SOURCES := $(wildcard *.java audio/*.java levels/*.java textures/*.java cutscene/*.java loadout_select/*.java enemy/*.java)
 
 compile:
 	if not exist bin mkdir bin

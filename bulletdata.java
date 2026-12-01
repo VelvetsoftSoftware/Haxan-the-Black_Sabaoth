@@ -33,6 +33,9 @@ public class bulletdata {
 	private static void movebullet(int bulletpostion, int xmove, int ymove) {
 		int index = bulletpostion % bulletpos.length;
 		int packed = bulletpos[index];
+		//dont move bullets that were removed after hitting enemy pls thank you baby
+		if(packed == 0)
+			return;
 		///evil demon shit, instead of unpacking using my unpacker which creates a temp array this does the bare minumum, prob will delete unpack later
 		int x = (packed >> 16) + xmove;
 		int y = (short) packed + ymove;
@@ -55,6 +58,11 @@ public class bulletdata {
 				continue;
 			int x = packed >> 16;
 			int y = (short) packed;
+			//if the bullet hits an enemy remove the bullet too
+			if(enemyspawner.hit(x, y)) {
+				bulletpos[i] = 0;
+				continue;
+			}
 			// Skip bullets outside the screen
 			if (x <= -4 || x >= 320 || y <= -4 || y >= 240)
 				continue;

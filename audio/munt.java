@@ -14,6 +14,13 @@ public class munt {
     public static final int MUNT = 1;
     public static final int BUILTIN = 2;
     public static final int SFX_CHANNEL = 7;
+    public static final int DEATH_CHANNEL = 6;
+    private static final int DEATH_VOLUME = 90;
+    private int deathGeneration = 0;
+
+    private static boolean isSFXChannel(int channel) {
+        return channel == SFX_CHANNEL || channel == DEATH_CHANNEL;
+    }
 
     private volatile int audioMode = NO_AUDIO;
     private volatile boolean audioEnabled = false;
@@ -92,7 +99,7 @@ public class munt {
                     int command = msg.getCommand();
                     if (msg.getStatus() < 0xF0) {
                         // Reserve the melodic SFX channel
-                        if (channel == SFX_CHANNEL)
+                        if (isSFXChannel(channel))
                             return;
 						if (musicVolume == 0 && command == ShortMessage.NOTE_ON && msg.getData2() > 0)
 							return;
@@ -256,6 +263,7 @@ public class munt {
         audioMode = NO_AUDIO;
 
         effectGeneration++;
+        deathGeneration++;
         // Invalidate pending sound effects
         for (int i = 0; i < noteGeneration.length; i++)
             noteGeneration[i]++;
@@ -314,7 +322,7 @@ public class munt {
 
             // Stop previous music without stopping SFX
             for (int ch = 0; ch < 16; ch++) {
-                if (ch == SFX_CHANNEL)
+                if (isSFXChannel(ch))
                     continue;
                 sendMessage(ShortMessage.CONTROL_CHANGE, ch, 120, 0);
                 sendMessage(ShortMessage.CONTROL_CHANGE, ch, 123, 0);
@@ -336,7 +344,7 @@ public class munt {
     private void applyMusicVolume() {
         synchronized (musicReceiver) {
             for (int ch = 0; ch < 16; ch++) {
-                if (ch == SFX_CHANNEL)
+                if (isSFXChannel(ch))
                     continue;
                 int volume = channelVolume[ch] * musicVolume / 100;
 
@@ -353,7 +361,7 @@ public class munt {
 
 			if (musicVolume == 0) {
 				for (int ch = 0; ch < 16; ch++) {
-                if (ch == SFX_CHANNEL)
+                if (isSFXChannel(ch))
                     continue;
 					sendMessage(ShortMessage.CONTROL_CHANGE, ch, 120, 0);
 					sendMessage(ShortMessage.CONTROL_CHANGE, ch, 123, 0);
@@ -370,6 +378,7 @@ public class munt {
         int volume = 127 * sfxVolume / 100;
 
         sendMessage(ShortMessage.CONTROL_CHANGE, SFX_CHANNEL, 7, volume);
+        sendMessage(ShortMessage.CONTROL_CHANGE, DEATH_CHANNEL, 7, DEATH_VOLUME * sfxVolume / 100);
     }
 
     public void setSFXVolume(int volume) {
@@ -566,7 +575,7 @@ public class munt {
             return;
 		
         sendMessage(ShortMessage.PROGRAM_CHANGE, SFX_CHANNEL, sfxInstrument, 0);
-		sendMessage(ShortMessage.CONTROL_CHANGE, SFX_CHANNEL, 10, 127);
+		sendMessage(ShortMessage.CONTROL_CHANGE, SFX_CHANNEL, 10, 64);
     }
 
     public void setSFXInstrument(int instrument) {
@@ -845,7 +854,38 @@ public class munt {
 		});
 	}
 
+    private void deathPitch(int pitch) {
+        sendMessage(ShortMessage.PITCH_BEND, DEATH_CHANNEL, pitch & 127, (pitch >> 7) & 127);
+    }
+
+    private void deathStep(int generation, int delay, Runnable action) {
+        audioThread.schedule(() -> {
+            if (audioEnabled && generation == deathGeneration) action.run();
+        }, delay, TimeUnit.MILLISECONDS);
+    }
+
     public void playScream() {
-        playEffect(true);
+        submitAudio(() -> {
+            if (!audioEnabled || sfxVolume == 0 || muntReceiver == null) return;
+            int generation = ++deathGeneration;
+            int note = 67;
+            int instrument = audioMode == MUNT ? 39 : 85;
+            sendMessage(ShortMessage.CONTROL_CHANGE, DEATH_CHANNEL, 120, 0);
+            sendMessage(ShortMessage.CONTROL_CHANGE, DEATH_CHANNEL, 123, 0);
+            sendMessage(ShortMessage.PROGRAM_CHANGE, DEATH_CHANNEL, instrument, 0);
+            sendMessage(ShortMessage.CONTROL_CHANGE, DEATH_CHANNEL, 7, DEATH_VOLUME * sfxVolume / 100);
+            sendMessage(ShortMessage.CONTROL_CHANGE, DEATH_CHANNEL, 10, 64);
+            sendMessage(ShortMessage.CONTROL_CHANGE, DEATH_CHANNEL, 11, 127);
+            sendMessage(ShortMessage.CONTROL_CHANGE, DEATH_CHANNEL, 1, 0);
+            sendMessage(ShortMessage.CONTROL_CHANGE, DEATH_CHANNEL, 64, 0);
+            deathPitch(10000);
+            sendMessage(ShortMessage.NOTE_ON, DEATH_CHANNEL, note, 100);
+            deathStep(generation, 45, () -> deathPitch(13000));
+            deathStep(generation, 90, () -> deathPitch(10000));
+            deathStep(generation, 150, () -> deathPitch(6500));
+            deathStep(generation, 220, () -> deathPitch(2500));
+            deathStep(generation, 300, () -> sendMessage(ShortMessage.NOTE_OFF, DEATH_CHANNEL, note, 0));
+            deathStep(generation, 450, () -> deathPitch(8192));
+        });
     }
 }
