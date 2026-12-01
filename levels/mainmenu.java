@@ -113,6 +113,7 @@ public class mainmenu {
 
     public static void drawmainmenu(Window window) {	
         if (!palettesInitialized){
+			main.music.sendText("HAXAN: THE BLACK SABAOTH - VELVETSOFT SOFTWARE", 500);
             initializePalettes();
 		}
 		

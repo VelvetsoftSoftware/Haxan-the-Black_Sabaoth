@@ -90,6 +90,7 @@ public class intro {
 
     public static void loadintro(Window window) {
          if (!palettesInitialized){
+			main.music.sendText("VELVETSOFT SOFTWARE");
             initializePalettes();
 		}
         if (scale != 100) {
