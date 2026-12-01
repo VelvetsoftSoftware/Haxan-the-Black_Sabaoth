@@ -101,20 +101,14 @@ public class main {
 			}
 
 			if (gameState != previousState) {
-				System.out.printf(
-					"SCENE CHANGE: %d -> %d%n",
-					previousState,
-					gameState
-				);
+				System.out.printf("SCENE CHANGE: %d -> %d%n",previousState,gameState);
 				previousState = gameState;
 			}
 
 			utility.garbagetester();
 			utility.fpscounter();
-
 			long frameWorkEnd = System.nanoTime();
 			double work2Ms = (frameWorkEnd - frameStart) / 1_000_000.0;
-
 			if (workMs > 16.67) {
 				System.out.printf("FRAME BUDGET EXCEEDED: %.3f ms%n", work2Ms);
 			}

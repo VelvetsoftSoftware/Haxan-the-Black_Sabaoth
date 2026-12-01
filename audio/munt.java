@@ -15,14 +15,6 @@ public class munt {
     public static final int BUILTIN = 2;
     public static final int SFX_CHANNEL = 7;
 
-    public static final int EXPLOSION = 99;
-    public static final int THUNDER = 123;
-    public static final int DOG = 100;
-    public static final int SCREAM = 77;
-    public static final int WIND = 105;
-    public static final int HEARTBEAT = 79;
-    public static final int PISTOL = 96;
-
     private volatile int audioMode = NO_AUDIO;
     private volatile boolean audioEnabled = false;
 
@@ -390,8 +382,7 @@ public class munt {
         return sfxVolume;
     }
 
-    private final ExecutorService noiseThread =
-    Executors.newSingleThreadExecutor(r -> {
+    private final ExecutorService noiseThread = Executors.newSingleThreadExecutor(r -> {
         Thread thread = new Thread(r, "PCM-Audio");
         thread.setDaemon(true);
         return thread;
@@ -573,8 +564,9 @@ public class munt {
     private void applySFXInstrument() {
         if (sfxInstrument < 0)
             return;
-
+		
         sendMessage(ShortMessage.PROGRAM_CHANGE, SFX_CHANNEL, sfxInstrument, 0);
+		sendMessage(ShortMessage.CONTROL_CHANGE, SFX_CHANNEL, 10, 127);
     }
 
     public void setSFXInstrument(int instrument) {
@@ -795,8 +787,9 @@ public class munt {
             int instrument = audioMode == MUNT ? (scream ? 24 : 117) : (scream ? 81 : 127);
             int note = scream ? 76 : 48;
             sendMessage(ShortMessage.PROGRAM_CHANGE, SFX_CHANNEL, instrument, 0);
-            effectPitch(scream ? 10000 : 8192);
-            sendMessage(ShortMessage.NOTE_ON, SFX_CHANNEL, note, 115);
+			sendMessage(ShortMessage.CONTROL_CHANGE, SFX_CHANNEL, 10, 64);
+			effectPitch(scream ? 10000 : 8192);
+			sendMessage(ShortMessage.NOTE_ON, SFX_CHANNEL, note, 115);
 
             if (scream) {
                 effectStep(generation, 70, () -> effectPitch(15000));
@@ -816,12 +809,43 @@ public class munt {
             });
         });
     }
+	
+	public void playMagic() {
+		submitAudio(() -> {
+			if (!audioEnabled)
+				return;
+
+			int generation = ++effectGeneration;
+
+			sendMessage(ShortMessage.CONTROL_CHANGE, SFX_CHANNEL, 120, 0);
+			sendMessage(ShortMessage.CONTROL_CHANGE, SFX_CHANNEL, 123, 0);
+
+			int instrument = audioMode == MUNT ? 0 : 81;
+			int note = 84;
+
+			sendMessage(ShortMessage.PROGRAM_CHANGE, SFX_CHANNEL, instrument, 0);
+			sendMessage(ShortMessage.CONTROL_CHANGE, SFX_CHANNEL, 10, 64);
+			sendMessage(ShortMessage.CONTROL_CHANGE, SFX_CHANNEL, 11, 100);
+			sendMessage(ShortMessage.CONTROL_CHANGE, SFX_CHANNEL, 1, 0);
+
+			applySFXVolume();
+			effectPitch(15000);
+
+			sendMessage(ShortMessage.NOTE_ON, SFX_CHANNEL, note, 90);
+
+			effectStep(generation, 20, () -> effectPitch(12000));
+			effectStep(generation, 40, () -> effectPitch(8000));
+			effectStep(generation, 60, () -> effectPitch(4000));
+			effectStep(generation, 90, () -> effectPitch(0));
+
+			effectStep(generation, 110, () -> {
+				sendMessage(ShortMessage.NOTE_OFF, SFX_CHANNEL, note, 0);
+				effectPitch(8192);
+			});
+		});
+	}
 
     public void playScream() {
         playEffect(true);
-    }
-
-    public void playGunshot() {
-        playEffect(false);
     }
 }

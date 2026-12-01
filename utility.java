@@ -4,10 +4,8 @@ import java.lang.management.ManagementFactory;
 
 public class utility {
 	private static int y;
-	
 	private static final long FRAME_TIME = 1_000_000_000L / 60;
 	private static long nextFrame = System.nanoTime();
-	
 	private static long fpsTimer = System.nanoTime();
 	private static int frameCount = 0;
 	private static long lastGCCount = -1;
@@ -37,6 +35,7 @@ public class utility {
 
 	public static void bulletcall(Window window, byte num) {
 		boolean Down = Input.down(KeyEvent.VK_SPACE);
+
 		if (Down) {
 			if (loadoutselect.equipedSacrafice == 2) {
 				loadoutselect.fire();
@@ -45,18 +44,20 @@ public class utility {
 				loadoutselect.fire();
 			}
 		}
+
 		if (loadoutselect.equipedSacrafice == 2) {
 			bulletdata.updatemachinegun();
 		}
 		else {
 			bulletdata.updateshotgun();
 		}
+
 		bulletdata.drawbullets(window, num);
 		WasDown = Down;
 	}
 	
 	public static boolean enter() {
-		if(Input.pressed(KeyEvent.VK_ENTER))
+		if(Input.pressed(KeyEvent.VK_ENTER) || Input.pressed(KeyEvent.VK_SPACE))
 			return true;
 		
 		return false;

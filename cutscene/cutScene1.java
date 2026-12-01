@@ -87,11 +87,8 @@ public class cutScene1 {
 	}
 
 	public static void drawcutscene1(Window window) {
-		if(musicrunning == false) {
-			new Thread(() -> {
-				main.music.playMidi(2);
-			}, "MIDI-Transition").start();
-	
+		if (!musicrunning) {
+			main.music.playMidi(2);
 			musicrunning = true;
 		}
 		
@@ -233,8 +230,11 @@ public class cutScene1 {
 		} 
 		// State 12: Text 4 ("They must die")
 		else if (cutsceneState == 12) {
+			if(runner == 0) 
+				main.music.sendText("They must die");
 			runner++;
 			if (runner >= 180) {
+				main.music.sendText("HAXAN: THE BLACK SABAOTH");
 				startingFadeOut = true;
 			}
 			utility.drawText(FOURTHTEXT, window, 32, 36, 288, 204);

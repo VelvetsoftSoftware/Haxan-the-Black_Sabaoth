@@ -49,7 +49,17 @@ public class loadoutselect {
         // Pact and relic effects can be applied here
     }
 
-    public static void fire() {
-        currentFunction.run();
-    }
+	private static long lastGunshot = 0;
+	private static final int GUNSHOT_DELAY = 150;
+
+	public static void fire() {
+		currentFunction.run();
+
+		long now = System.currentTimeMillis();
+
+		if (now - lastGunshot >= GUNSHOT_DELAY) {
+			main.music.playMagic();
+			lastGunshot = now;
+		}
+	}
 }

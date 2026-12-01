@@ -1,67 +1,100 @@
 public class loadoutdisplay {
+	private static final int WIDTH = 320;
+	private static final int TILESIZE = 16;
+	private static final int CATEGORY = 0, INVENTORY = 1, PLAY = 2;
+
 	private static loadoutdata.wand[] unlocked = loadoutdata.getUnlockedWands();
 	private static int count = unlocked.length;
+
 	public static int LocationIndicatorWands = 0;
-	private static int x = 1, y = 0;
+
+	private static int x = INVENTORY, y = 0;
 	private static int animationX = 0;
-	private static int oldlocation = 0, direction = 0;
-	private static int selectedWand = 0;
 	private static boolean changing = false;
 	private static boolean palettesSet = false;
 	private static boolean startingFadeOut = false;
+
 	private static byte[][] changed;
 	private static byte[][] changedselector;
 
 	private static final byte[][] CATEGORYNAMES = {
-		{22, 26, 39, 29, 44},              // Wands
-		{15, 26, 28, 45, 44},              // Pacts
-		{3, 26, 32, 32, 30, 43, 44},       // Daggers
-		{2, 33, 26, 37, 34, 28, 30, 44}    // Chalices
+		{22, 26, 39, 29, 44},             // Wands
+		{15, 26, 28, 45, 44},             // Pacts
+		{3, 26, 32, 32, 30, 43, 44},      // Daggers
+		{2, 33, 26, 37, 34, 28, 30, 44}   // Chalices
 	};
 
-	private static final int[] maxY = {
-		3,         // Four equipment categories
-		count - 1, // Inventory
-		0          // Play
-	};
+	// PALETTE HANDLING
 
 	private static byte[][] changepalletlocal(byte[][] texture, int offset) {
-		byte[][] changed = new byte[texture.length][];
+		byte[][] result = new byte[texture.length][];
+
 		for(int i = 0; i < texture.length; i++) {
-			changed[i] = new byte[texture[i].length];
+			result[i] = new byte[texture[i].length];
+
 			for(int j = 0; j < texture[i].length; j++) {
 				int value = texture[i][j] & 0xFF;
 				int high = (value >> 4) & 0x0F;
 				int low = value & 0x0F;
+
 				if(high != 0)
-					high += offset;
+					high = (high + offset) & 0x0F;
+
 				if(low != 0)
-					low += offset;
-				changed[i][j] = (byte)((high << 4) | low);
+					low = (low + offset) & 0x0F;
+
+				result[i][j] = (byte)((high << 4) | low);
 			}
 		}
-		return changed;
+		return result;
 	}
 
 	private static void setLoadoutPalettes() {
 		spriteLoader.setPalette(0, loadouttextures.LAYER0FRILL);
 		spriteLoader.setPalette(1, systemTextures.CHARCOLOR);
 		spriteLoader.setPalette(3, loadouttextures.EQUIPMENTEQUIPED);
-		spriteLoader.setPalette(4, loadouttextures.EQUIPMENTEQUIPED);
+		spriteLoader.setPalette(4, loadouttextures.EQUIPMENTSELECTED);
+		
+		changed = changepalletlocal(loadouttextures.SELECTITEMFRAME, 8);
+		changedselector = changepalletlocal(loadouttextures.CATEGORY_SELECTER, 8);
 
 		palettesSet = true;
 	}
 
+	// DRAWING HELPERS
+
+	private static int centertext(byte[] text) {
+		return Math.max(0, (WIDTH - text.length * TILESIZE) / 2);
+	}
+
+	private static void drawcenteredtext(Window window, byte[] text, int y, int bottom) {
+		utility.drawText(text, window, centertext(text), y, WIDTH, bottom);
+	}
+
+	private static loadoutdata.wand getcurrentwand() {
+		if(count == 0)
+			return null;
+
+		return unlocked[LocationIndicatorWands];
+	}
+
+	public static int getLayer(int section) {
+		return section == x ? 4 : 0;
+	}
+
+	// INTERFACE DRAWING
+
 	private static void drawfrill(Window window) {
-		int temp = 0;
-		for(int x = 0; x <= 8; x++) {
-			spriteLoader.drawtexture(window, 0, loadouttextures.ABOVEEQUIPMENTTYPE, x, 88 + (x * 16), 0, 100);
+		for(int i = 0; i < 9; i++) {
+			spriteLoader.drawtexture(window, 0, loadouttextures.ABOVEEQUIPMENTTYPE, i, 88 + i * TILESIZE, 0, 100);
 		}
-		for(int y = 0; y < 3; y++) {
-			for(int x = 0; x < 3; x++) {
-				spriteLoader.drawtexture(window, 0, changed, temp, 136 + (x * 16), 80 + (y * 16), 100);
-				temp++;
-			}
+
+		int layer = getLayer(INVENTORY);
+
+		byte[][] texture = layer == 4 ? loadouttextures.SELECTITEMFRAME : changed;
+
+		for(int i = 0; i < 9; i++) {
+			spriteLoader.drawtexture(window, layer, texture, i, 136 + (i % 3) * TILESIZE, 80 + (i / 3) * TILESIZE, 100);
 		}
 	}
 
@@ -69,96 +102,105 @@ public class loadoutdisplay {
 		spriteLoader.drawtexture(window, 3, loadouttextures.EQUPMENTSECTEDICON, 0, 64, 48, 100);
 	}
 
-	private static void drawname(Window window) {
-		if(count == 0)
-			return;
-		loadoutdata.wand selected = unlocked[LocationIndicatorWands];
-		int width = selected.NAME.length * 16;
-		int startX = Math.max(0, (320 - width) / 2);
-		utility.drawText(selected.NAME, window, startX, 152, 320, 170);
-	}
-
 	private static void drawcategory(Window window) {
-		if(y < 0 || y >= CATEGORYNAMES.length)
-			return;
-
 		byte[] name = CATEGORYNAMES[y];
-		int width = name.length * 16;
-		int startX = Math.max(0, (320 - width) / 2);
 
-		int leftX = startX - 16;
-		int rightX = startX + width;
+		int startX = centertext(name);
+		int leftX = startX - TILESIZE;
+		int rightX = startX + name.length * TILESIZE;
+		int layer = getLayer(CATEGORY);
 
-		utility.drawText(name, window, startX, 24, 320, 42);
+		byte[][] texture = layer == 4 ? loadouttextures.CATEGORY_SELECTER : changedselector;
+
+		drawcenteredtext(window, name, 24, 42);
 
 		for(int i = 0; i < 2; i++) {
-			spriteLoader.drawtexture(window, 0, changedselector, i * 2, leftX, 16 + (i * 16), 100);
-			spriteLoader.drawtexture(window, 0, changedselector, (i * 2) + 1, rightX, 16 + (i * 16), 100);
+			int posY = 16 + i * TILESIZE;
+
+			spriteLoader.drawtexture(window, layer, texture, i * 2, leftX, posY, 100);
+			spriteLoader.drawtexture(window, layer, texture, i * 2 + 1, rightX, posY, 100);
 		}
 	}
 
-	private static void drawdescription(Window window) {
-		if(count == 0)
+	private static void drawiteminfo(Window window) {
+		loadoutdata.wand selected = getcurrentwand();
+
+		if(selected == null)
 			return;
 
-		loadoutdata.wand selected = unlocked[LocationIndicatorWands];
+		drawcenteredtext(window, selected.NAME, 152, 170);
 		utility.drawText(selected.DESCRIPTION, window, 16, 180, 304, 234);
 	}
-
-	public static int getLayer(int section) {
-		return section == x ? 4 : 0;
-	}
 	
+	private static void drawplay(Window window) {
+		int layer = getLayer(PLAY);
+
+		for(int i = 0; i < 2; i++) {
+			spriteLoader.drawtexture(window, layer, loadouttextures.PLAYBUTTON, i, 280 + (i * TILESIZE), 128, 100);
+		}
+	}
+
+	// INPUT HANDLING
+
 	public static void listener() {
-		x = utility.singlebuttonupdown(x, 2);
+		x = utility.singlebuttonupdown(x, PLAY);
+
 		switch(x) {
-			// Equipment category
-			case 0:
-				y = utility.singlebuttonleftright(y, maxY[0]);
+			case CATEGORY:
+				y = utility.singlebuttonleftright(
+					y, CATEGORYNAMES.length - 1);
 				break;
-			// Equipment carousel
-			case 1:
-				if(!changing && count > 0) {
-					oldlocation = LocationIndicatorWands;
-					LocationIndicatorWands = utility.singlebuttonleftright(LocationIndicatorWands, maxY[1]);
-					if(oldlocation != LocationIndicatorWands) {
-						direction = oldlocation > LocationIndicatorWands ? 0 : 1;
-						animationX = direction == 0 ? -16 : 16;
-						changing = true;
-					}
-					selectedWand = LocationIndicatorWands;
-				}
+
+			case INVENTORY:
+				carousellistener();
 				break;
-			// Play
-			case 2:
+
+			case PLAY:
 				if(utility.enter())
 					startingFadeOut = true;
 				break;
 		}
 	}
 
+	private static void carousellistener() {
+		if(changing || count == 0)
+			return;
+
+		int oldlocation = LocationIndicatorWands;
+
+		LocationIndicatorWands = utility.singlebuttonleftright(
+			LocationIndicatorWands, count - 1);
+
+		if(oldlocation != LocationIndicatorWands) {
+			animationX = oldlocation > LocationIndicatorWands
+				? -TILESIZE : TILESIZE;
+
+			changing = true;
+		}
+	}
+
+	// CAROUSEL HANDLING
 
 	private static void updatecarousel() {
 		if(!changing)
 			return;
 
-		if(animationX > 0)
-			animationX--;
-		else if(animationX < 0)
-			animationX++;
+		animationX -= Integer.signum(animationX);
 
 		if(animationX == 0)
 			changing = false;
 	}
 
-	private static void drawcarousel(Window window, int buffer, byte[][] texture, int textureid) {
+	private static void drawcarousel(Window window, int buffer,
+									 byte[][] texture, int textureid) {
 		if(texture == null || count == 0)
 			return;
 
 		for(int i = 0; i < count; i++) {
-			int xpis = 152 + (getPosition(i) * 16 + animationX);
+			int posX = 152 + getPosition(i) * TILESIZE + animationX;
 
-			spriteLoader.drawtexture(window, buffer, texture, textureid, xpis, 96, 100);
+			spriteLoader.drawtexture(window, buffer,
+				texture, textureid, posX, 96, 100);
 		}
 	}
 
@@ -166,34 +208,33 @@ public class loadoutdisplay {
 		if(count == 0)
 			return 0;
 
-		int caeouselItemCount = count;
-		int startingPostion = (i - LocationIndicatorWands + caeouselItemCount) % caeouselItemCount;
+		int position = Math.floorMod(
+			i - LocationIndicatorWands, count);
 
-		int realPosition = CalculateCarouselPosition(startingPostion);
-
-		return realPosition;
+		return CalculateCarouselPosition(position);
 	}
 
 	private static int CalculateCarouselPosition(int currentIndex) {
-		int halfIndex = currentIndex / 2;
-
-		return currentIndex % 2 == 0 ? halfIndex : -halfIndex - 1;
+		return currentIndex % 2 == 0
+			? currentIndex / 2
+			: -(currentIndex / 2) - 1;
 	}
+
+	// GETTERS
 
 	public static int getSelectedCategory() {
 		return y;
 	}
 
 	public static int getSelectedWand() {
-		return selectedWand;
+		return LocationIndicatorWands;
 	}
 
+	// MAIN DISPLAY
+
 	public static void inventorydraw(Window window) {
-		if(!palettesSet) {
+		if(!palettesSet)
 			setLoadoutPalettes();
-			changed = changepalletlocal(loadouttextures.SELECTITEMFRAME, 8);
-			changedselector = changepalletlocal(loadouttextures.CATEGORY_SELECTER, 8);
-		}
 
 		if(!startingFadeOut)
 			listener();
@@ -203,19 +244,20 @@ public class loadoutdisplay {
 		drawfrill(window);
 		drawequipmentbox(window);
 		drawcategory(window);
-		drawname(window);
-		drawdescription(window);
+		drawplay(window);
+		drawiteminfo(window);
 
 		// Draw carousel when equipment textures are available.
 
 		window.compose();
 
-		// Screen state
 		if(startingFadeOut) {
 			window.fadeOUT(window);
-		} else if(main.firstrun != 1) {
+		}
+		else if(main.firstrun != 1) {
 			window.fadeIN(window);
-		} else {
+		}
+		else {
 			window.repaint();
 		}
 	}
