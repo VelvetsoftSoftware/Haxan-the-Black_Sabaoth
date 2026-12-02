@@ -110,6 +110,15 @@ public class mainmenu {
 
         spriteLoader.mode1pillar(window, 2, (int)screenX, (int)screenY, 32, 64, distance, mainMenuTextures.MAINMENUTEXTURES[23], mainMenuTextures.MAINMENUTEXTURES[24], mainMenuTextures.MAINMENUTEXTURES[25]);
     }
+	
+	public static void reset() {
+		palettesInitialized = false;
+		startingFadeOut = false;
+		musicrunning = false;
+
+		camX = 0;
+		camY = 0;
+	}
 
     public static void drawmainmenu(Window window) {	
         if (!palettesInitialized){

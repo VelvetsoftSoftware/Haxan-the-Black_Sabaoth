@@ -2,24 +2,53 @@ import audio.munt;
 import java.io.File;
 
 public class main {
+	private static Process muntProcess;
 // i need to move alot of shit pver into a helper function to call so i dont repeat alot of junk
     public static int gameState = 0, firstrun = 0, xscroll = 0;
     public static munt music;
+	
+	public static void launchMunt() {
+		boolean running = ProcessHandle.allProcesses().anyMatch(p ->
+			p.info().command().orElse("")
+				.toLowerCase().endsWith("mt32emu-qt.exe")
+		);
+
+		if(running)
+			return;
+
+		try {
+			muntProcess = new ProcessBuilder(
+				"C:\\Program Files\\Munt\\mt32emu-qt.exe"
+			).start();
+
+		} catch(Exception e) {
+			// MUNT not installed
+		}
+	}
 
     public static void main(String[] args) {
-        music = new munt();
+		launchMunt();
 		
-        music.addFile(new File("audio/laura-s-theme.mid"));//0
-        music.addFile(new File("audio/laura-s-theme-reprise-.mid"));
-        music.addFile(new File("audio/overdose-delusion.mid"));//2
-        music.addFile(new File("audio/promise.mid"));
-        music.addFile(new File("audio/sh3-iwantlove.mid"));//4
-        music.addFile(new File("audio/sh3-pleaselovemeoncemore.mid"));
-        music.addFile(new File("audio/sh3-yourenothere.mid"));//6
-        music.addFile(new File("audio/theme-song.mid"));
-        music.addFile(new File("audio/theme-song-2-.mid"));//8
-        music.addFile(new File("audio/alone-in-the-town.mid"));
-		music.addFile(new File("audio/stage-2-inner-city.mid"));//10
+		try {
+			Thread.sleep(2000);
+		} catch(InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
+
+		music = new munt();
+
+		music.addFile("/audio/laura-s-theme.mid");          //0
+		music.addFile("/audio/laura-s-theme-reprise-.mid");
+		music.addFile("/audio/overdose-delusion.mid");      //2
+		music.addFile("/audio/promise.mid");
+		music.addFile("/audio/sh3-iwantlove.mid");          //4
+		music.addFile("/audio/sh3-pleaselovemeoncemore.mid");
+		music.addFile("/audio/sh3-yourenothere.mid");       //6
+		music.addFile("/audio/theme-song.mid");
+		music.addFile("/audio/theme-song-2-.mid");          //8
+		music.addFile("/audio/alone-in-the-town.mid");
+		music.addFile("/audio/stage-2-inner-city.mid");     //10
+		music.addFile("/audio/Serenity.mid");
 		
 		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
 			music.shutdown();
@@ -77,6 +106,9 @@ public class main {
 					break;
 				case 4:
 					level1.drawmainmenu(window);
+					break;
+				default:
+					deathscreen.YOUDEAD(window);
 					break;
 			}
 

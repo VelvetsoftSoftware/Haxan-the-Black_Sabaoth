@@ -1,13 +1,12 @@
 package audio;
 
 import javax.sound.midi.*;
-import java.io.File;
-import java.util.List;
 import java.util.Locale;
 import java.util.Arrays;
 import java.util.concurrent.*;
 import java.util.function.IntSupplier;
 import javax.sound.sampled.*;
+import java.io.InputStream;
 
 public class munt {
     public static final int NO_AUDIO = 0;
@@ -30,7 +29,8 @@ public class munt {
     private volatile Receiver muntReceiver;
     private Transmitter transmitter;
 
-    private final List<File> playlist = new CopyOnWriteArrayList<>();
+	private final String[] playlist = new String[32];
+	private int playlistCount = 0;
     private int currentIndex = -1;
 
     private volatile int musicVolume = 25;
@@ -297,26 +297,29 @@ public class munt {
         }
     }
 
-    public void addFile(File f) {
-        playlist.add(f);
-    }
+    public void addFile(String file) {
+		if(playlistCount < playlist.length) {
+			playlist[playlistCount] = file;
+			playlistCount++;
+		}
+	}
 
     public void playMidi(int index) {
         submitAudio(() -> loadMidi(index));
     }
 
     private void loadMidi(int index) {
-        if (index < 0 || index >= playlist.size())
+        if (index < 0 || index >= playlistCount)
             return;
 
         if (sequencer == null)
             return;
 
-        if (!playlist.get(index).exists())
-            return;
+        try(InputStream stream = munt.class.getResourceAsStream(playlist[index])) {
+            if(stream == null)
+                return;
 
-        try {
-            Sequence sequence = MidiSystem.getSequence(playlist.get(index));
+            Sequence sequence = MidiSystem.getSequence(stream);
 
             sequencer.stop();
 
@@ -520,21 +523,21 @@ public class munt {
 
     public void next() {
         submitAudio(() -> {
-            if (playlist.isEmpty())
+            if (playlistCount == 0)
                 return;
 
-            loadMidi((currentIndex + 1) % playlist.size());
+            loadMidi((currentIndex + 1) % playlistCount);
         });
     }
 
     public void previous() {
         submitAudio(() -> {
-            if (playlist.isEmpty())
+            if (playlistCount == 0)
                 return;
 
             loadMidi(
-                currentIndex < 0 ? playlist.size() - 1 :
-                (currentIndex - 1 + playlist.size()) % playlist.size()
+                currentIndex < 0 ? playlistCount - 1 :
+                (currentIndex - 1 + playlistCount) % playlistCount
             );
         });
     }
@@ -679,51 +682,63 @@ public class munt {
     private String lastText;
     private int lastTextDelay;
 
-    public void sendText(String text) {
-        sendText(text, 250);
-    }
+  public void sendText(String text) {
+	sendText(text, 250);
+}
 
-    public void sendText(String text, int speed) {
-        if (text == null)
-            return;
+public void sendText(String text, int speed) {
+	if(text == null)
+		return;
 
-        int delay = Math.max(50, speed);
+	int delay = Math.max(50, speed);
 
-        submitAudio(() -> {
-            if (audioMode != MUNT || muntReceiver == null)
-                return;
+	submitAudio(() -> {
+		if(audioMode != MUNT || muntReceiver == null)
+			return;
 
-            if (text.equals(lastText) && delay == lastTextDelay)
-                return;
+		if(text.equals(lastText) && delay == lastTextDelay)
+			return;
 
-            lastText = text;
-            lastTextDelay = delay;
+		lastText = text;
+		lastTextDelay = delay;
 
-            if (textScroll != null)
-                textScroll.cancel(false);
+		if(textScroll != null) {
+			textScroll.cancel(false);
+			textScroll = null;
+		}
 
-            if (text.length() <= 20) {
-                writeText(text);
-                return;
-            }
+		// STATIONARY TEXT
+		if(text.length() <= 20) {
+			writeText(text);
 
-            final String marquee = text + "     ";
-            final String display = marquee + marquee.substring(0, 20);
-            final int[] position = {0};
-            writeText(display.substring(0, 20));
+			textScroll = audioThread.scheduleWithFixedDelay(() -> {
+				if(audioMode == MUNT && muntReceiver != null)
+					writeText(text);
+			}, 1000, 1000, TimeUnit.MILLISECONDS);
 
-            textScroll = audioThread.scheduleWithFixedDelay(() -> {
-                if (audioMode != MUNT || muntReceiver == null) {
-                    textScroll.cancel(false);
-                    return;
-                }
+			return;
+		}
 
-                position[0] = (position[0] + 1) % marquee.length();
-                writeText(display.substring(position[0], position[0] + 20));
+		// SCROLLING TEXT
+		final String marquee = text + "     ";
+		final String display = marquee + marquee.substring(0, 20);
+		final int[] position = {0};
 
-            }, delay, delay, TimeUnit.MILLISECONDS);
-        });
-    }
+		writeText(display.substring(0, 20));
+
+		textScroll = audioThread.scheduleWithFixedDelay(() -> {
+			if(audioMode != MUNT || muntReceiver == null)
+				return;
+
+			position[0] = (position[0] + 1) % marquee.length();
+
+			writeText(display.substring(
+				position[0], position[0] + 20
+			));
+
+		}, delay, delay, TimeUnit.MILLISECONDS);
+	});
+}
 
     // MT-32 LCD: Roland DT1, display address 20 00 00
     private void writeText(String text) {

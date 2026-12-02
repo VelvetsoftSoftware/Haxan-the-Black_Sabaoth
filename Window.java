@@ -3,7 +3,6 @@ import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.*;
 import javax.imageio.ImageIO;
-import java.io.File;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.ArrayDeque;
@@ -95,7 +94,7 @@ public class Window extends JPanel {
         // -------------------------------------
 
         try {
-            BufferedImage original = ImageIO.read(new File("textures/border.png"));
+            BufferedImage original = ImageIO.read(Window.class.getResource("/textures/border.png"));
 
             if (original != null) {
                 borderImage = new BufferedImage(original.getWidth(), original.getHeight(), BufferedImage.TYPE_INT_ARGB);
@@ -176,10 +175,9 @@ public class Window extends JPanel {
         frame.setContentPane(container);
         // Window icon
         try {
-            Image icon = ImageIO.read(new File("icon16.png"));
+            Image icon = ImageIO.read(Window.class.getResource("/icon16.png"));
             frame.setIconImage(icon);
         } catch (IOException e) {
-            System.out.println("Could not load icon16.png");
         }
         setFocusable(true);
         setBackground(Color.BLACK);

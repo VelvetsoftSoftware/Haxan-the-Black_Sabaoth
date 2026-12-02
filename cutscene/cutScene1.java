@@ -248,6 +248,12 @@ public class cutScene1 {
 			window.repaint();
 		}
 	}
+	
+	public static void reset() {
+		palettesInitialized = false;
+		startingFadeOut = false;
+		musicrunning = false;
+	}
 
 	private static void drawBackground(Window window, byte[][] texture) {
 		for (int y = 0; y < 15; y++) {

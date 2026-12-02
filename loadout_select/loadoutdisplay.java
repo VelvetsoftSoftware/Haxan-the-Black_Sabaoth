@@ -2,6 +2,7 @@ public class loadoutdisplay {
 	private static final int WIDTH = 320;
 	private static final int TILESIZE = 16;
 	private static final int CATEGORY = 0, INVENTORY = 1, PLAY = 2;
+	private static boolean musicrunning = false;
 
 	private static loadoutdata.wand[] unlocked = loadoutdata.getUnlockedWands();
 	private static int count = unlocked.length;
@@ -11,7 +12,7 @@ public class loadoutdisplay {
 	private static int x = INVENTORY, y = 0;
 	private static int animationX = 0;
 	private static boolean changing = false;
-	private static boolean palettesSet = false;
+	private static boolean palettesInitialized = false;
 	private static boolean startingFadeOut = false;
 
 	private static byte[][] changed;
@@ -58,7 +59,7 @@ public class loadoutdisplay {
 		changed = changepalletlocal(loadouttextures.SELECTITEMFRAME, 8);
 		changedselector = changepalletlocal(loadouttextures.CATEGORY_SELECTER, 8);
 
-		palettesSet = true;
+		palettesInitialized = true;
 	}
 
 	// DRAWING HELPERS
@@ -233,8 +234,14 @@ public class loadoutdisplay {
 	// MAIN DISPLAY
 
 	public static void inventorydraw(Window window) {
-		if(!palettesSet)
+		if(!palettesInitialized)
 			setLoadoutPalettes();
+		
+		if (!musicrunning) {
+			main.music.playMidi(11);
+			musicrunning = true;
+		}
+		
 
 		if(!startingFadeOut)
 			listener();
@@ -260,5 +267,11 @@ public class loadoutdisplay {
 		else {
 			window.repaint();
 		}
+	}
+	
+	public static void reset() {
+		palettesInitialized = false;
+		startingFadeOut = false;
+		musicrunning = false;
 	}
 }
