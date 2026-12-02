@@ -1,7 +1,7 @@
 public class cutScene1 {
 	public static final int[][] Background_BUFFER_1 = new int[15][20];
 	
-		//mushit
+	//mushit
 	private static boolean musicrunning = false;
 	
 	private static boolean palettesInitialized = false;

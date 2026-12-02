@@ -3,11 +3,10 @@ import java.io.File;
 
 public class main {
 // i need to move alot of shit pver into a helper function to call so i dont repeat alot of junk
-    public static int gameState = 0, firstrun = 0;
+    public static int gameState = 0, firstrun = 0, xscroll = 0;
     public static munt music;
 
     public static void main(String[] args) {
-		
         music = new munt();
 		
         music.addFile(new File("audio/laura-s-theme.mid"));//0
@@ -63,7 +62,7 @@ public class main {
 			// SCENE EXECUTION
 			int stateAtStart = gameState;
 
-		   switch (gameState) {
+		   switch(gameState) {
 				case 0:
 					intro.loadintro(window);
 					break;

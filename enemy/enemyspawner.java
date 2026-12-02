@@ -10,51 +10,67 @@ public class enemyspawner {
 
 	private static final Rectangle[] enemies = new Rectangle[MAX_ENEMIES];
 
-	// SPAWNING
+	private static final byte[] patterns = new byte[MAX_ENEMIES];
+	private static final byte[] types = new byte[MAX_ENEMIES];
+	private static final int[] lifetime = new int[MAX_ENEMIES];
+	private static final short[] originY = new short[MAX_ENEMIES];
 
-	public static void spawner(byte spawnerpattern, byte amount,byte enemytype, short spawnX, short spawnY, int timer) {
-		spawn(spawnX, spawnY);
+	// SPAWNING
+	public static void spawner(byte spawnerpattern, byte amount,byte enemytype, short spawnX, short spawnY, int timer, int spacing) {
+		int elapsed = main.xscroll - timer;
+
+		if(elapsed < 0 || spacing <= 0)
+			return;
+
+		if(elapsed / spacing >= (amount & 0xFF))
+			return;
+
+		if(elapsed % spacing == 0) {
+			spawn(spawnX, spawnY, spawnerpattern, enemytype);
+		}
 	}
 
-	public static void spawn(int x, int y) {
-		for(int i = 0; i < enemies.length; i++) {
+	public static void spawn(int x, int y, byte pattern, byte enemytype) {
+		for(int i = 0; i < MAX_ENEMIES; i++) {
 			if(enemies[i] == null) {
-				enemies[i] = new Rectangle(x, y, ENEMY_SIZE, ENEMY_SIZE);
+
+				enemies[i] = new Rectangle(
+					x, y, ENEMY_SIZE, ENEMY_SIZE
+				);
+
+				patterns[i] = pattern;
+				types[i] = enemytype;
+				lifetime[i] = 0;
+				originY[i] = (short)y;
+
 				return;
 			}
 		}
 	}
 
 	// MOVEMENT PATTERNS
+	private static void straightline(int i) {
+		enemies[i].x--;
+	}
+	
+	private static void sin(int i) {
+		enemies[i].x -= 1 + (lifetime[i] & 1);
 
-	public static void sin() {
-
+		enemies[i].y = originY[i] + (int)(Math.sin(lifetime[i] * 0.08) * 80);
 	}
 
-	public static void reversesin() {
+	private static void reversesin(int i) {
+		enemies[i].x -= 1 + (lifetime[i] & 1);
 
+		enemies[i].y = originY[i] - (int)(Math.sin(lifetime[i] * 0.08) * 80);
 	}
-
-	public static void straightline() {
-		for(int i = 0; i < enemies.length; i++) {
-			Rectangle enemy = enemies[i];
-
-			if(enemy == null)
-				continue;
-
-			enemy.x--;
-
-			if(enemy.x <= -ENEMY_SIZE)
-				enemies[i] = null;
-		}
-	}
-
-	public static void circler() {
-
+	
+	private static void circler(int i) {
+		// Temporary fallback until implemented
+		straightline(i);
 	}
 
 	// COLLISION BUFFER
-
 	public static void updatecollision(Window window) {
 		byte[] collision = window.getCollisionBuffer();
 
@@ -82,7 +98,6 @@ public class enemyspawner {
 	}
 
 	// PIXEL COLLISION
-
 	public static int getenemy(Window window, int x, int y) {
 		if(x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT)
 			return -1;
@@ -108,7 +123,6 @@ public class enemyspawner {
 	}
 
 	// LEGACY BULLET COLLISION
-
 	public static boolean hit(int x, int y) {
 		for(int i = 0; i < enemies.length; i++) {
 			Rectangle enemy = enemies[i];
@@ -187,5 +201,38 @@ public class enemyspawner {
 
 	public static void clear() {
 		Arrays.fill(enemies, null);
+	}
+	
+	public static void moveenemies() {
+		for(int i = 0; i < MAX_ENEMIES; i++) {
+			if(enemies[i] == null)
+				continue;
+
+			switch(patterns[i]) {
+				case 0:
+					straightline(i);
+					break;
+
+				case 1:
+					sin(i);
+					break;
+
+				case 2:
+					reversesin(i);
+					break;
+
+				case 3:
+					circler(i);
+					break;
+
+				default:
+					straightline(i);
+					break;
+			}
+
+			lifetime[i]++;
+			if(enemies[i].x <= -ENEMY_SIZE)
+				enemies[i] = null;
+		}
 	}
 }

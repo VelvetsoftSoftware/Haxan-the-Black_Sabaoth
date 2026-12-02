@@ -2,7 +2,24 @@ import java.awt.event.KeyEvent;
 
 public class playermove {
 	
-	public static int xplayer = 0, yplayer = 0;
+	private static int bobCounter = 0;
+	public static int bobOffset = 0, xplayer = 0, yplayer = 0;
+	
+	public static void updatebob() {
+		bobCounter++;
+		switch((bobCounter / 12) % 4) {
+			case 0:
+				bobOffset = 0;
+				break;
+			case 1:
+			case 3:
+				bobOffset = -1;
+				break;
+			case 2:
+				bobOffset = -2;
+				break;
+		}
+	}
 	
 	public static int[] listener(int x, int y) {
 		if (Input.down(KeyEvent.VK_UP) ||  Input.down(KeyEvent.VK_W))
