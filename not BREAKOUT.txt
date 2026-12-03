@@ -1,0 +1,310 @@
+============================================
+not BREAKOUT - Final Project
+CPS 150 - Introduction to Programming
+============================================
+
+TEAM MEMBERS:
+
+██╗   ██╗███████╗██╗    ██╗   ██╗███████╗████████╗███████╗ ██████╗ ███████╗████████╗
+██║   ██║██╔════╝██║    ██║   ██║██╔════╝╚══██╔══╝██╔════╝██╔═══██╗██╔════╝╚══██╔══╝
+██║   ██║█████╗  ██║    ██║   ██║█████╗     ██║   ███████╗██║   ██║█████╗     ██║
+╚██╗ ██╔╝██╔══╝  ██║    ╚██╗ ██╔╝██╔══╝     ██║   ╚════██║██║   ██║██╔══╝     ██║
+ ╚████╔╝ ███████╗███████╗╚████╔╝ ███████╗   ██║   ███████║╚██████╔╝██║        ██║
+  ╚═══╝  ╚══════╝╚══════╝ ╚═══╝  ╚══════╝   ╚═╝
+
+1)Bryan Sanders - sandersb14@udayton.edu
+2)Michael Ariori - ariorim1@udayton.edu
+
+--------------------------------------------
+ENHANCED FEATURES IMPLEMENTED:
+
+E1 - Custom Rendering Engine
+The game uses a custom software rendering engine running at a native resolution of 320x240 with a target of 60 FPS.
+E2 - Five-Layer Rendering System
+The engine uses two background layers, a playfield layer, and two foreground layers. Each layer is rendered independently before being combined into the final image.
+E3 - Indexed Color and Texture System
+Textures are stored as packed 4-bit pixel data using 16x16 tiles. Each layer can have its own 16-color palette.
+E4 - Pseudo-3D Rendering
+The engine has a perspective rendering mode that gives the appearance of a 3D environment without using an actual 3D rendering engine.
+E5 - Parallax Scrolling
+Background and foreground layers scroll at different speeds to give the appearance of depth.
+E6 - Animated Introduction
+The game has an animated introduction, title screen, and story cutscene before entering gameplay.
+E7 - Screen Transitions
+The engine supports fading in and out between different scenes.
+E8 - Custom Font Rendering
+Text is rendered using the game's own texture-based character system rather than Java's built-in font rendering.
+E9 - Player Movement
+The player can move in eight directions using either WASD or the arrow keys. Movement is restricted to the playable area.
+E10 - Player Shooting
+The player can fire projectiles at enemies. The game has multiple firing routines, including machine gun, shotgun, and laser routines, although not all are currently accessible through the loadout screen.
+E11 - Projectile Management
+The game uses a projectile pool capable of storing up to 500 player projectiles. Projectile coordinates are stored using bit packing.
+E12 - Collision Detection
+The game has collision detection between player projectiles and enemies, as well as between enemies and the player.
+E13 - Enemy Spawning System
+Enemies are spawned based on a predetermined timer. The spawner allows for different enemy types, movement patterns, spawn locations, quantities, and spacing.
+E14 - Enemy Movement Patterns
+Enemies can move in straight lines, sine waves, and reversed sine waves.
+E15 - Scripted Level
+The first level, Morwood: The Forsaken Forest, has approximately five minutes of scripted enemy encounters planned, with 18 implemented wave definitions.
+E16 - Death Screen
+When the player collides with an enemy, the game enters a death state. The player can then return to the title screen.
+E17 - Loadout Selection Screen
+Before entering gameplay, the player is presented with a loadout screen containing four equipment categories: Wands, Pacts, Daggers, and Chalices.
+E18 - Equipment Data System
+The game stores four equipment values within a single integer using six bits per equipment type.
+E19 - Inventory Navigation
+The loadout screen supports category selection, item browsing, item descriptions, and carousel navigation logic.
+E20 - Roland MT-32 Audio Support
+The game can output MIDI music and sound effects to a Roland MT-32-compatible MIDI device through MUNT.
+E21 - Built-In MIDI Support
+If the player does not have MUNT, the game can use Java's built-in MIDI synthesizer instead.
+E22 - Audio Selection
+The player can select between MUNT, Built-In MIDI, and No Audio without having to recompile the game.
+E23 - Music Playback System
+The game supports a playlist of MIDI files and allows music to be changed between different scenes.
+E24 - Sound Effects
+The game has its own MIDI-based sound effect routines, including magic and death sound effects, as well as brown noise generation.
+E25 - Custom Random Number Generator
+The game has its own 8-bit pseudorandom number generator based on a linear feedback shift register.
+E26 - Resolution Selection
+The player can select between five window resolutions, ranging from 320x240 to 1600x1200.
+E27 - Fullscreen Support
+The game supports entering and exiting fullscreen while maintaining the original aspect ratio of the game.
+E28 - Custom Fullscreen Border
+Unused screen space can be filled with a custom decorative border rather than stretching the game.
+E29 - Performance Diagnostics
+The engine has built-in diagnostics for frame times, FPS, garbage collection, and frames that exceed the intended frame budget.
+E30 - Standalone Executable
+The game can be compiled into a Windows executable with its own Java runtime, allowing it to run without requiring the user to install Java separately.
+
+--------------------------------------------
+
+CONTRIBUTIONS:
+
+Bryan Sanders:
+Worked on most of the game, including the core engine,
+five-layer rendering system, pseudo-3D rendering,
+texture and palette systems, player movement, shooting,
+enemy spawning, level scripting, cutscenes, menus,
+fullscreen support, performance optimization, and
+compilation and executable packaging.
+
+Michael Ariori:
+Worked on the loadout scripts, audio script, and some
+of the texture work.
+
+
+--------------------------------------------
+
+CONTROLS:
+
+                                          , ,
+                                         ,','
+                                        ; ;
+                                        `.`.
+                                          ) ;
+                                     ,,,-','
+                      _____,,,,---''",,,-'
+            ___,,--'""_____,,,,--''""
+    __,,--'"__,,--'"""
+ ,-"_,,--'""
+; ,'               .,------,....___
+; ;               /       ;        """`---.._
+`.``-.._____,,,,,/       ;                   ""``.
+  ``--...___;;;;/-"""""-;                         \
+            ```;        ;                         ;;
+              ;        ;                         / ;
+             ;"----....;___                     ; ;;
+             ;-,,,,,___    ""`"--..._         ,' ; ;
+             ;         """"``---...__""-...,-' ,'  ;
+             ;                       "`-....,-'   /
+             `-._     _-------_                 ,'
+                 "`--'"""""""""``--..        ,,'
+                                     ""`---'"
+
+GAMEPLAY:
+W / Up Arrow     - Move up
+S / Down Arrow   - Move down
+A / Left Arrow   - Move left
+D / Right Arrow  - Move right
+Space            - Shoot
+
+--------------------------------------------
+
+MENUS AND LOADOUT:
+W / Up Arrow     - Move selection up
+S / Down Arrow   - Move selection down
+A / Left Arrow   - Browse left
+D / Right Arrow  - Browse right
+Enter / Space    - Continue or start game
+Space            - Skip story cutscene
+
+
+--------------------------------------------
+
+DISPLAY:
+F                - Enter or exit fullscreen
+Escape           - Exit fullscreen
+
+The resolution and audio mode can also be changed using
+the dropdown menus when the game is in windowed mode.
+
+--------------------------------------------
+
+KNOWN BUGS:
+
+        .--.       .--.
+    _  `    \     /    `  _
+     `\.===. \.^./ .===./`
+            \/`"`\/
+         ,  |     |  ,
+        / `\|;-.-'|/` \
+       /    |::\  |    \
+    .-' ,-'`|:::; |`'-, '-.
+        |   |::::\|   | 
+        |   |::::;|   |
+        |   \:::://   |
+        |    `.://'   |
+jgs    .'             `.
+    _,'                 `,_
+
+There are currently no confirmed major bugs that
+prevent normal gameplay.
+
+There is a potential issue where enemies may be
+skipped if the maximum of 20 active enemies has
+already been reached. This has not been confirmed
+during gameplay.
+
+
+--------------------------------------------
+
+
+UNFINISHED FEATURES:
+
+Full equipment selection and equipment effects.
+Additional unlockable wands.
+Complete enemy textures and enemy types.
+Additional levels and boss encounters.
+Full implementation of all weapon types.
+
+These are features that have not been completed rather
+than bugs within the currently implemented gameplay.
+
+
+--------------------------------------------
+
+COMPILATION & RUNNING:
+
+REQUIREMENTS:
+Java Development Kit (JDK 21 recommended)
+GNU Make
+Windows Command Prompt
+MUNT (optional, for MT-32 audio)
+
+COMPILING FROM SOURCE:
+Open Command Prompt in the project folder.
+
+Compile:
+make compile
+
+Copy resources: make resources
+Run: make run
+
+BUILDING THE STANDALONE EXECUTABLE:
+Open Command Prompt in the project folder.
+
+Build:make build
+
+Run: release\Haxan\Haxan.exe
+
+The standalone build contains its own Java runtime.
+Java does not need to be installed on the computer
+running the finished executable.
+
+MUNT is not required to play the game. If MUNT is not
+installed, select Built-In MIDI or No Audio from the
+audio dropdown menu.
+
+OTHER MAKE COMMANDS:
+
+make jar       - Creates the executable JAR file.
+make runtime   - Creates the reduced Java runtime.
+make clean     - Removes generated build files.
+
+--------------------------------------------
+REFERENCES:
+
+BOOKS:
+
+        _________   _________
+   ____/      452\ /     453 \____
+ /| ------------- |  ------------ |\
+||| ------------- | ------------- |||
+||| ------------- | ------------- |||
+||| ------- ----- | ------------- |||
+||| ------------- | ------------- |||
+||| ------------- | ------------- |||
+|||  ------------ | ----------    |||
+||| ------------- |  ------------ |||
+||| ------------- | ------------- |||
+||| ------------- | ------ -----  |||
+||| ------------  | ------------- |||
+|||_____________  |  _____________|||
+L/_____/--------\\_//W-------\_____\J
+
+Mark DeLoura (Editor), Game Programming Gems 2.
+André LaMothe, Black Art of 3D Game Programming.
+K. N. King, C Programming: A Modern Approach,
+Second Edition.
+James D. Foley, Andries van Dam, Steven K. Feiner,
+and John F. Hughes, Computer Graphics: Principles
+and Practice, Second Edition in C.
+Ellis Horowitz, Sartaj Sahni, and Sanguthevar
+Rajasekaran, Fundamentals of Computer Algorithms.
+
+ONLINE DOCUMENTATION:
+
+Oracle Java Documentation:
+https://docs.oracle.com/en/java/
+Java Swing Documentation:
+https://docs.oracle.com/javase/tutorial/uiswing/
+Java Sound and MIDI Documentation:
+https://docs.oracle.com/javase/tutorial/sound/
+MUNT - Roland MT-32 Emulation:
+https://www.munt.org/
+
+The books listed above were used as technical references
+and influences for the design of the game's engine,
+rendering techniques, algorithms, and data representation.
+Although the game was written in Java, much of its design
+is based on older game programming techniques and
+low-level programming practices. I also own these books
+ and they helped me lean to code ye ole putter, its a putter 
+cause its my frien :)
+
+--------------------------------------------
+
+MUSIC ATTRIBUTION:
+
+                !
+                |
+                |    |~/
+                |   _|~
+  .============.|  (_|   |~/
+.-;____________;|.      _|~
+| [_________I__] |     (_|
+|  """"" (_) (_) |
+| .=====..=====. |
+| |:::::||:::::| |
+| '=====''=====' |  jgs
+'----------------'
+
+Music used within the project includes compositions from:
+
+	Streets of Rage - SEGA
+	Silent Hill 2 - Konami
+	Silent Hill 3 - Konami
+	Resident Evil 4 - Capcom
