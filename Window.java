@@ -93,23 +93,32 @@ public class Window extends JPanel {
         // LOAD ORNAMENTAL BORDER
         // -------------------------------------
 
-        try {
-            BufferedImage original = ImageIO.read(Window.class.getResource("/textures/border.png"));
-
-            if (original != null) {
-                borderImage = new BufferedImage(original.getWidth(), original.getHeight(), BufferedImage.TYPE_INT_ARGB);
-
-                Graphics2D bg = borderImage.createGraphics();
-                bg.drawImage(original, 0, 0, null);
-                bg.dispose();
-                // Remove exterior black background
-                removeExteriorBlack(borderImage);
-
-            }
-
-        } catch (IOException e) {
-            System.out.println("Could not load textures/border.png");
-        }
+	try {
+	    java.net.URL resource = Window.class.getResource("/textures/border.png");
+	
+	    if (resource != null) {
+	        BufferedImage original = ImageIO.read(resource);
+	
+	        if (original != null) {
+	            borderImage = new BufferedImage(
+	                original.getWidth(),
+	                original.getHeight(),
+	                BufferedImage.TYPE_INT_ARGB
+	            );
+	
+	            Graphics2D bg = borderImage.createGraphics();
+	            bg.drawImage(original, 0, 0, null);
+	            bg.dispose();
+	
+	            removeExteriorBlack(borderImage);
+	        }
+	    } else {
+	        System.out.println("Missing textures/border.png");
+	    }
+	
+	} catch (IOException e) {
+	    System.out.println("Could not load textures/border.png");
+	}
 
         // -------------------------------------
         // WINDOW SETUP
