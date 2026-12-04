@@ -183,11 +183,16 @@ public class Window extends JPanel {
         container.add(this, BorderLayout.CENTER);
         frame.setContentPane(container);
         // Window icon
-        try {
-            Image icon = ImageIO.read(Window.class.getResource("/icon16.png"));
-            frame.setIconImage(icon);
-        } catch (IOException e) {
-        }
+		try {
+		    java.net.URL resource =
+		        Window.class.getResource("/icon16.png");
+		
+		    if (resource != null) {
+		        frame.setIconImage(ImageIO.read(resource));
+		    }
+		} catch (IOException e) {
+		    System.out.println("Could not load icon16.png");
+		}
         setFocusable(true);
         setBackground(Color.BLACK);
         addMouseListener(new MouseAdapter() {
